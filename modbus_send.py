@@ -19,8 +19,8 @@ from pymodbus.client import ModbusTcpClient
 # HARD-CODED CONNECTION CONFIG 
 # -----------------------------------------------------------------------------
 # LOCAL_HOST = "192.168.1.21"  # Optional static local IP override
-PLC_HOST = "127.0.0.1" #"192.168.1.10"
-PLC_PORT = 5020 #502
+PLC_HOST = "192.168.1.10"
+PLC_PORT = 502
 PLC_UNIT_ID = 1
 
 # Base register where data will be written
@@ -36,7 +36,7 @@ BASE_REGISTER = 100
 # MODE TO TEST (change this)
 # -----------------------------------------------------------------------------
 # Options: "SINGLE_NUMBER" or "RANDOM_BOXES"
-SEND_MODE = "SINGLE_NUMBER"
+SEND_MODE = "RANDOM_BOXES"
 
 # SINGLE_NUMBER mode value
 SINGLE_NUMBER_VALUE = 55
@@ -69,7 +69,7 @@ def generate_random_boxes(n: int) -> List[Tuple[int, int, int, int, float]]:
 
 
 def send_single_number(client: ModbusTcpClient) -> None:
-    value = int(SINGLE_NUMBER_VALUE)
+    value = int(random.randint(0,1000))
     rr = client.write_register(BASE_REGISTER, value, device_id=PLC_UNIT_ID)
     if rr.isError():
         raise RuntimeError(f"Write single register failed: {rr}")
@@ -104,7 +104,7 @@ def send_random_boxes(client: ModbusTcpClient) -> None:
                 int(score * 1000.0),
             ]
         )
-
+    print(payload)
     if payload:
         rr = client.write_registers(BASE_REGISTER + 2, payload, device_id=PLC_UNIT_ID)
         if rr.isError():
@@ -117,25 +117,28 @@ def send_random_boxes(client: ModbusTcpClient) -> None:
 
 def main() -> None:
     local_host = get_local_ip_for_target(PLC_HOST, PLC_PORT)
+    print(local_host)
     client = ModbusTcpClient(host=PLC_HOST, port=PLC_PORT, source_address=(local_host, 0))
-    try:
-        if not client.connect():
-            raise RuntimeError(f"Cannot connect to PLC at {PLC_HOST}:{PLC_PORT}")
-        print(
-            f"[OK] Connected to PLC {PLC_HOST}:{PLC_PORT} from {local_host}, "
-            f"unit_id={PLC_UNIT_ID}"
-        )
+    print(client)
+    while True:
+        try:
+            if not client.connect():
+                raise RuntimeError(f"Cannot connect to PLC at {PLC_HOST}:{PLC_PORT}")
+            print(
+                f"[OK] Connected to PLC {PLC_HOST}:{PLC_PORT} from {local_host}, "
+                f"unit_id={PLC_UNIT_ID}"
+            )
 
-        if SEND_MODE == "SINGLE_NUMBER":
-            send_single_number(client)
-        elif SEND_MODE == "RANDOM_BOXES":
-            send_random_boxes(client)
-        else:
-            raise ValueError(f"Unsupported SEND_MODE: {SEND_MODE}")
+            if SEND_MODE == "SINGLE_NUMBER":
+                send_single_number(client)
+            elif SEND_MODE == "RANDOM_BOXES":
+                send_random_boxes(client)
+            else:
+                raise ValueError(f"Unsupported SEND_MODE: {SEND_MODE}")
 
-    finally:
-        client.close()
-        print("[INFO] Connection closed")
+        finally:
+            client.close()
+            print("[INFO] Connection closed")
 
 
 if __name__ == "__main__":

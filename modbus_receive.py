@@ -7,7 +7,6 @@ Reads a single holding register from the PLC and prints when a new value is rece
 
 import socket
 import time
-
 from pymodbus.client import ModbusTcpClient
 
 
@@ -15,15 +14,12 @@ from pymodbus.client import ModbusTcpClient
 # Hardcoded settings
 # -----------------------------------------------------------------------------
 # LOCAL_HOST = "192.168.1.21"  # Optional static local IP override
-PLC_HOST = "127.0.0.1" #"192.168.1.10"
-PLC_PORT = 5020 #502
+PLC_HOST = "192.168.1.10"
+PLC_PORT = 502
 PLC_UNIT_ID = 1
 
 RECEIVE_REGISTER = 100
-POLL_S = 0.1
-
-
-
+POLL_S = 0.001
 
 def get_local_ip_for_target(target_ip: str, target_port: int) -> str:
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -36,6 +32,7 @@ def get_local_ip_for_target(target_ip: str, target_port: int) -> str:
 
 def read_single_value(client: ModbusTcpClient) -> int | None:
     rr = client.read_holding_registers(RECEIVE_REGISTER, count=1, device_id=PLC_UNIT_ID)
+    print(rr)
     if rr.isError():
         return None
     return int(rr.registers[0])
@@ -59,9 +56,9 @@ def main() -> None:
     try:
         while True:
             value = read_single_value(client)
-            if value is not None and value != last_value:
-                print(f"[OK] Received from PLC: {value}")
-                last_value = value
+            #if value is not None and value != last_value:
+            print(f"[OK] Received from PLC: {value}")
+            last_value = value
             time.sleep(POLL_S)
     except KeyboardInterrupt:
         print("\n[INFO] Stopped by user")
